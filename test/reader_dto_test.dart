@@ -96,7 +96,8 @@ void main() {
       );
       expect(
         entity.pages.last.imageUri.toString(),
-        'https://cdn/2.jpg',
+        'http://192.168.1.10:8080/api/pub/resource/proxyImage'
+        '?url=https%3A%2F%2Fcdn%2F2.jpg',
       );
       expect(entity.nextId, 'cc2');
     });

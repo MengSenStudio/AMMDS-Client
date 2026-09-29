@@ -399,12 +399,19 @@ Authorization: Bearer <access_token>
 
 | 原始值 | 客户端处理 | 结果 |
 | --- | --- | --- |
-| `https://host/a.jpg` | 原样使用 | 远端地址 |
+| `https://host/a.jpg` | 改写为服务端图片代理（外链防盗链 / 被墙） | `http://host/api/pub/resource/proxyImage?url=https%3A%2F%2Fhost%2Fa.jpg` |
 | `/static/a.jpg` | 按服务端地址补全 | `http://host/static/a.jpg` |
 | `data\images\a.jpg` | 改写为公开图片接口 | `http://host/api/pub/resource/image?path=data%2Fimages%2Fa.jpg` |
 
+> **外链为什么必须代理**：外链海报（真实数据中存在 `http://pics.dmm.co.jp/...`）普遍有防盗链，
+> 浏览器带 `Referer` 与浏览器 UA 能取到，客户端（`dart:io`）两者都没有会被源站拒绝，
+> 且这类图床在国内常属「被墙」地址。Web 端同样把外链交给
+> `/api/pub/resource/proxyImage` 转发（见 `app/src/views/.../MovieCardComponent.vue`
+> 的 `getImg`），客户端保持同一规则，避免「同一份数据 Web 端能看、客户端只显示占位图」。
+> 服务端自身的地址（含已归一化的公开图片接口）不再重复代理。
+
 `Client API`（`clientV1` 方言）已在服务端完成归一化，直接返回上表中的可用地址；
-`ammdsPublic` 方言返回原始值，由客户端归一化。该接口免鉴权，
+`ammdsPublic` 方言返回原始值，由客户端归一化。上述接口均免鉴权，
 因此 `Image.network` 无需额外请求头。
 
 ### 3.14 开屏配置
