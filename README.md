@@ -88,6 +88,13 @@ pwsh -File scripts/build_installer.ps1 -Clean           # 先 flutter clean
 | Android | `AMMDS-Android-<版本>.apk` | 单文件，可直接安装 |
 | Windows | `AMMDS-Windows-<版本>.zip` | 绿色安装包：exe 与 Flutter / 插件运行库共多个文件，整体打包分发 |
 
+> 受限网络（如 github.com 不可达）下 Android 构建会失败：Maven Central 会把部分构件
+> （如 `kotlin-compiler-embeddable`）301 重定向到 GitHub releases。
+> 此时需要为 Gradle 配置代理（`JAVA_TOOL_OPTIONS` 或 `org.gradle.jvmargs` 中的
+> `-Dhttps.proxyHost/-Dhttps.proxyPort`），或改用可达的 Maven 镜像。
+> 首次构建还需要 Android SDK（`platforms;android-36`、`build-tools;36.0.0`、
+> `ndk;28.2.13676358`，CMake 由构建过程自动安装）。
+
 ---
 
 ## 4. 目录结构

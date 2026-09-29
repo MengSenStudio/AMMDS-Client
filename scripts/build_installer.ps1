@@ -71,9 +71,27 @@ function New-GreenInstallerZip {
     if (Test-Path $DestinationZip) {
         Remove-Item $DestinationZip -Force
     }
-    # 只压缩目录内容：解压后即为可直接运行的绿色目录，不会多套一层父目录
-    Compress-Archive -Path (Join-Path $SourceDir '*') `
-        -DestinationPath $DestinationZip -CompressionLevel Optimal
+    # 只打包运行期文件：`flutter test -d windows` 等命令会在 Flutter 的暂存目录里
+    # 留下调试用 kernel_blob.bin（约 90MB），release 构建会把它一并复制到产物目录，
+    # 直接压缩会让绿色安装包体积翻三倍并夹带调试信息（release 运行并不需要它）。
+    $staging = Join-Path ([System.IO.Path]::GetTempPath()) "ammds-win-pkg-$([System.Guid]::NewGuid().ToString('N'))"
+    New-Item -ItemType Directory -Path $staging -Force | Out-Null
+    try {
+        Get-ChildItem $SourceDir -Recurse -File | Where-Object {
+            $_.Name -ne 'kernel_blob.bin' -and $_.Extension -ne '.pdb'
+        } | ForEach-Object {
+            $relative = $_.FullName.Substring($SourceDir.Length).TrimStart('\', '/')
+            $destination = Join-Path $staging $relative
+            New-Item -ItemType Directory -Force -Path (Split-Path $destination) | Out-Null
+            Copy-Item $_.FullName $destination -Force
+        }
+        # 只压缩目录内容：解压后即为可直接运行的绿色目录，不会多套一层父目录
+        Compress-Archive -Path (Join-Path $staging '*') `
+            -DestinationPath $DestinationZip -CompressionLevel Optimal
+    }
+    finally {
+        Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue
+    }
 }
 
 function Build-AndroidInstaller {
@@ -90,8 +108,14 @@ function Build-AndroidInstaller {
 
 function Build-WindowsInstaller {
     param([string]$Version, [string]$OutputDir)
-    Invoke-FlutterBuild -FlutterArguments @('build', 'windows', '--release')
     $releaseDir = Join-Path $clientRoot 'build\windows\x64\runner\Release'
+    # 先清空上一次的产物目录：`flutter test -d windows` 等命令会把调试产物
+    # （如 data/flutter_assets/kernel_blob.bin，可达 90MB）写进同一个目录，
+    # 不清空就会被打进绿色安装包，体积翻三倍还夹带调试信息。
+    if (Test-Path $releaseDir) {
+        Remove-Item $releaseDir -Recurse -Force
+    }
+    Invoke-FlutterBuild -FlutterArguments @('build', 'windows', '--release')
     if (-not (Test-Path $releaseDir)) {
         throw "未找到 Windows 构建产物目录：$releaseDir"
     }
