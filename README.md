@@ -73,6 +73,21 @@ flutter test integration_test -d windows   # 端到端测试（需桌面设备�
 dart format .                              # 代码格式化
 ```
 
+### 生成安装包
+
+```powershell
+pwsh -File scripts/build_installer.ps1                  # Android + Windows
+pwsh -File scripts/build_installer.ps1 -Targets android # 只出 Android
+pwsh -File scripts/build_installer.ps1 -Clean           # 先 flutter clean
+```
+
+产物集中输出到 `client/dist/`（已在 `.gitignore` 中忽略）：
+
+| 平台 | 产物 | 说明 |
+| --- | --- | --- |
+| Android | `AMMDS-Android-<版本>.apk` | 单文件，可直接安装 |
+| Windows | `AMMDS-Windows-<版本>.zip` | 绿色安装包：exe 与 Flutter / 插件运行库共多个文件，整体打包分发 |
+
 ---
 
 ## 4. 目录结构
@@ -112,10 +127,14 @@ client/
 ├── test/                    # 单元测试与 Widget 测试
 ├── test_support/            # 测试公共设施（模拟服务端、假传输、装配）
 ├── integration_test/        # 端到端测试（测试桩 + 真实后端）
-├── scripts/                 # 端到端测试数据准备脚本
+├── scripts/                 # 端到端测试数据准备脚本、安装包生成脚本
 ├── third_party/             # 依赖兼容补丁副本（见 6.5）
 └── assets/                  # 图片 / 图标 / 动画 / 字体
 ```
+
+> `scripts/build_installer.ps1` 一键产出安装包：Android 为 `AMMDS-Android-<版本>.apk`，
+> Windows 为绿色安装包压缩包 `AMMDS-Windows-<版本>.zip`，产物集中输出到 `client/dist/`
+> （见 3「生成安装包」）。
 
 ---
 
