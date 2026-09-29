@@ -76,24 +76,36 @@ dart format .                              # 代码格式化
 ### 生成安装包
 
 ```powershell
-pwsh -File scripts/build_installer.ps1                  # Android + Windows
-pwsh -File scripts/build_installer.ps1 -Targets android # 只出 Android
-pwsh -File scripts/build_installer.ps1 -Clean           # 先 flutter clean
+pwsh -File scripts/build_installer.ps1                        # Android（全部架构）+ Windows
+pwsh -File scripts/build_installer.ps1 -Targets android       # 只出 Android
+pwsh -File scripts/build_installer.ps1 -Clean                 # 先 flutter clean
+pwsh -File scripts/build_installer.ps1 -Proxy http://127.0.0.1:7897  # 受限网络
 ```
 
 产物集中输出到 `client/dist/`（已在 `.gitignore` 中忽略）：
 
 | 平台 | 产物 | 说明 |
 | --- | --- | --- |
-| Android | `AMMDS-Android-<版本>.apk` | 单文件，可直接安装 |
+| Android | `AMMDS-release.apk` | **通用包**：一次适配所有架构 |
+| Android | `AMMDS-arm64-v8a-release.apk` | 64 位 ARM 分包（体积最小，真机首选） |
+| Android | `AMMDS-armeabi-v7a-release.apk` | 32 位 ARM 分包（老设备） |
+| Android | `AMMDS-x86_64-release.apk` | x86_64 分包（模拟器） |
+| Android | `AMMDS-Android-<版本>.apk` | 与通用包内容一致，按版本命名（TODO 约定名） |
 | Windows | `AMMDS-Windows-<版本>.zip` | 绿色安装包：exe 与 Flutter / 插件运行库共多个文件，整体打包分发 |
 
-> 受限网络（如 github.com 不可达）下 Android 构建会失败：Maven Central 会把部分构件
-> （如 `kotlin-compiler-embeddable`）301 重定向到 GitHub releases。
-> 此时需要为 Gradle 配置代理（`JAVA_TOOL_OPTIONS` 或 `org.gradle.jvmargs` 中的
-> `-Dhttps.proxyHost/-Dhttps.proxyPort`），或改用可达的 Maven 镜像。
-> 首次构建还需要 Android SDK（`platforms;android-36`、`build-tools;36.0.0`、
-> `ndk;28.2.13676358`，CMake 由构建过程自动安装）。
+脚本特性（保证开发人员可直接执行）：
+
+* **前置检查**：缺 Flutter / 缺 Android SDK 时直接报错并给出可执行的处理建议；
+* **产物校验**：通用包与三个架构分包逐个校验存在后再复制，缺件直接失败，
+  不会出现「脚本成功但产物不全」；
+* **受限网络**：Maven Central 会把部分构件（如 `kotlin-compiler-embeddable`）
+  301 重定向到 GitHub releases，github.com 不可达时构建失败——用 `-Proxy`
+  指定本地代理即可（等价于给 Gradle 注入 `-Dhttps.proxyHost/-Dhttps.proxyPort`）。
+
+环境要求：Flutter SDK；Android 需要 SDK（`platform-tools`、`platforms;android-36`、
+`build-tools;36.0.0`、`ndk;28.2.13676358`）与 JDK 17~21（AGP 要求）；
+Windows 需要 Visual Studio 的「使用 C++ 的桌面开发」工作负载。首次 Android 构建
+会自动安装 CMake。
 
 ---
 
