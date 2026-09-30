@@ -29,7 +29,7 @@
 | 客户端工具链 | Flutter 3.47.4（stable）/ Dart 3.13.3 |
 | 服务端工具链 | GraalVM JDK 25.0.1 + Maven（离线模式 `-o`） |
 | 服务端版本 | AMMDS 1.6.80（`target/classes` 源码构建） |
-| 测试服务端 A | `:18099`，H2 文件库 `db/ammds-client-e2e`（**测试库**，由 `client/scripts/seed_e2e_content.ps1` 写入测试数据），启用 UDP 发现（47823 / 47824） |
+| 测试服务端 A | `:18099`，H2 文件库 `db/ammds-client-e2e`（**测试库**，由 `scripts/seed_e2e_content.ps1` 写入测试数据），启用 UDP 发现（47823 / 47824） |
 | 测试服务端 B | `:18100`，H2 文件库 `db/ammds`（**既有真实数据**，用于真实数据兼容性验证），关闭调度与发现 |
 | 测试账号 | `ammds / ammds-e2e-pass` |
 | 客户端目标 | Windows 桌面（`-d windows`，Debug 构建） |
@@ -164,7 +164,7 @@
 | 5 | 公开方言字段为驼峰（`titleCn` / `originalTitle` / `plotCn` / `chapterCount` / `director`） | 影视标题退化为 ID、简介为空、集数为空 | DTO 增加驼峰兼容与 `firstString` 兜底 |
 | 6 | 详情页缺少扩展信息与关联内容，章节点击仅弹出「后续版本提供」提示 | 详情页信息不完整、阅读器入口不可用 | 服务端下发 `attributes` / `gallery` / `related`；客户端新增属性表、图集、关联作品区块，章节与「开始 / 继续阅读」均跳转阅读器 |
 | 7 | 阅读设置与进度无持久化 | 每次阅读都从第一章开始 | 新增 `ReadingRepository`（本地普通配置）：字号 / 行距 / 背景、漫画阅读模式、按内容维度的阅读进度与最近阅读 |
-| 8 | （测试设施）PowerShell 以 ASCII 提交请求体，写入的中文测试数据变成 `?` | 首轮真实后端用例误判为「正文未渲染」 | 新增 `client/scripts/seed_e2e_content.ps1`，显式以 UTF-8 字节提交并回读校验 |
+| 8 | （测试设施）PowerShell 以 ASCII 提交请求体，写入的中文测试数据变成 `?` | 首轮真实后端用例误判为「正文未渲染」 | 新增 `scripts/seed_e2e_content.ps1`，显式以 UTF-8 字节提交并回读校验 |
 | 9 | （测试环境）并行运行的服务端实例占用 H2 文件库，导致 `mvn test` 中 60 个 Spring 上下文用例报错 | 误判为服务端回归失败 | 停止实例后重跑：**593 项全部通过**，确认为环境锁冲突而非代码问题 |
 
 ---
@@ -190,7 +190,7 @@ ADMIN_PASS=ammds-e2e-pass mvn -o -B spring-boot:run \
 
 # 2) 写入端到端测试数据（小说 + 漫画 + 章节图片）
 $env:AMMDS_E2E_ADMIN_PASS='ammds-e2e-pass'
-pwsh -File client/scripts/seed_e2e_content.ps1 -BaseUrl http://127.0.0.1:18099
+pwsh -File scripts/seed_e2e_content.ps1 -BaseUrl http://127.0.0.1:18099
 
 # 3) 客户端各层测试
 cd client

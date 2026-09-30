@@ -4,10 +4,10 @@
 #   * 系统类型：Android / Windows（后续可扩展 Linux / macOS / iOS）
 #   * 架构：all 表示通用包（覆盖全部 ABI）；分包用具体架构名（arm64-v8a /
 #     armeabi-v7a / x86_64 等），安装体积最小
-#   * 版本号：取自 client/pubspec.yaml 的 version 字段（不含 build 号）
+#   * 版本号：取自 pubspec.yaml 的 version 字段（不含 build 号）
 #   * 扩展类型：apk（Android）/ zip（Windows 绿色包，整体打包分发）
 #
-# 产物（集中输出到 client/dist）：
+# 产物（集中输出到 dist）：
 #   * Android：通用包 + 按 ABI 拆分的三个分包，共四个文件
 #       AMMDS-Android-all-<版本>.apk
 #       AMMDS-Android-arm64-v8a-<版本>.apk
@@ -50,10 +50,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# client/ 根目录（脚本位于 client/scripts）
-$clientRoot = Split-Path -Parent $PSScriptRoot
-$distDir = Join-Path $clientRoot 'dist'
-$pubspecPath = Join-Path $clientRoot 'pubspec.yaml'
+# 仓库根目录（脚本位于 scripts/）
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$distDir = Join-Path $repoRoot 'dist'
+$pubspecPath = Join-Path $repoRoot 'pubspec.yaml'
 
 function Assert-Command {
     param([string]$Name)
@@ -64,7 +64,7 @@ function Assert-Command {
 
 function Assert-AndroidSdk {
     $candidates = @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT)
-    $localProperties = Join-Path $clientRoot 'android\local.properties'
+    $localProperties = Join-Path $repoRoot 'android\local.properties'
     if (Test-Path $localProperties) {
         $sdkLine = Select-String -Path $localProperties -Pattern '^sdk\.dir=' |
             Select-Object -First 1
@@ -83,7 +83,7 @@ function Assert-AndroidSdk {
     throw @'
 未找到 Android SDK。请任选其一：
   1) 安装 Android Studio / 命令行工具后设置环境变量 ANDROID_HOME；
-  2) 在 client/android/local.properties 中写入 sdk.dir=<SDK 路径>。
+  2) 在 android/local.properties 中写入 sdk.dir=<SDK 路径>。
 需要的组件：platform-tools、platforms;android-36、build-tools;36.0.0、ndk;28.2.13676358；
 可先用 `flutter doctor` 确认 Android 工具链状态。
 '@
@@ -252,7 +252,7 @@ function New-GreenInstallerZip {
 
 function Build-AndroidInstaller {
     param([string]$Version, [string]$OutputDir)
-    $apkDir = Join-Path $clientRoot 'build\app\outputs\flutter-apk'
+    $apkDir = Join-Path $repoRoot 'build\app\outputs\flutter-apk'
     $abiSuffixes = @('arm64-v8a', 'armeabi-v7a', 'x86_64')
 
     # 先出按 ABI 拆分的包（每个包只含一个架构，安装体积最小）；
@@ -287,7 +287,7 @@ function Build-AndroidInstaller {
 
 function Build-WindowsInstaller {
     param([string]$Version, [string]$OutputDir)
-    $releaseDir = Join-Path $clientRoot 'build\windows\x64\runner\Release'
+    $releaseDir = Join-Path $repoRoot 'build\windows\x64\runner\Release'
     # 先清空上一次的产物目录：`flutter test -d windows` 等命令会把调试产物
     # （如 data/flutter_assets/kernel_blob.bin，可达 90MB）写进同一个目录，
     # 不清空就会被打进绿色安装包，体积翻三倍还夹带调试信息。
@@ -322,7 +322,7 @@ New-Item -ItemType Directory -Path $distDir -Force | Out-Null
 
 $previousJavaToolOptions = $null
 $proxyEnabled = $false
-Push-Location $clientRoot
+Push-Location $repoRoot
 try {
     if (-not [string]::IsNullOrWhiteSpace($Proxy)) {
         $previousJavaToolOptions = Enable-GradleProxy -ProxyUrl $Proxy

@@ -6,7 +6,7 @@
 #
 # 使用方式：
 #   $env:AMMDS_E2E_ADMIN_PASS = 'ammds-e2e-pass'
-#   pwsh -File client/scripts/seed_e2e_content.ps1 -BaseUrl http://127.0.0.1:18099
+#   pwsh -File scripts/seed_e2e_content.ps1 -BaseUrl http://127.0.0.1:18099
 #
 # 注意：
 #   1. 脚本会先删除库中同名的测试数据（标题前缀 `[E2E]`），请勿在生产库执行；
