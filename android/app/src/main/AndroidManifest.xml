@@ -4,6 +4,9 @@
          封面图片无法加载；debug 包由 Flutter 调试清单自动补上该权限，
          因此只在 release 包暴露问题）。 -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- 安卓 Wi-Fi 驱动默认过滤入向广播/组播报文，必须持有 MulticastLock
+         才能正常接收服务端周期广播与探测应答（文档 #16.1）。 -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
     <!-- 服务端在局域网内以明文 HTTP 提供服务，Android 9+ 默认禁止明文流量，
          开启后 <video> 等使用系统网络栈的组件才能播放局域网视频流。 -->
     <application

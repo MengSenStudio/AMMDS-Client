@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+
 import '../constants/discovery_constants.dart';
 import '../errors/app_exception.dart';
 import '../logging/app_logger.dart';
@@ -87,6 +89,11 @@ final class UdpDiscoveryTransport implements DiscoveryTransport {
     socket.broadcastEnabled = enableBroadcast;
     _socket = socket;
     boundPort = socket.port;
+    if (Platform.isAndroid) {
+      // 安卓 Wi-Fi 驱动默认过滤入向广播/组播报文，必须持有 MulticastLock
+      // 才能正常接收服务端周期广播与探测应答。
+      await _acquireMulticastLock();
+    }
     final bound = socket;
     bound.listen(
       (event) {
@@ -166,6 +173,34 @@ final class UdpDiscoveryTransport implements DiscoveryTransport {
     return targets.toList(growable: false);
   }
 
+  static const MethodChannel _multicastChannel = MethodChannel(
+    'ammds/discovery/multicast_lock',
+  );
+
+  Future<void> _acquireMulticastLock() async {
+    try {
+      await _multicastChannel.invokeMethod('acquire');
+    } on Object catch (error) {
+      AppLogger.warning(
+        'UdpDiscoveryTransport',
+        'failed to acquire multicast lock',
+        error,
+      );
+    }
+  }
+
+  Future<void> _releaseMulticastLock() async {
+    try {
+      await _multicastChannel.invokeMethod('release');
+    } on Object catch (error) {
+      AppLogger.warning(
+        'UdpDiscoveryTransport',
+        'failed to release multicast lock',
+        error,
+      );
+    }
+  }
+
   @override
   Future<void> sendProbe(List<int> payload) async {
     final socket = _socket;
@@ -193,6 +228,9 @@ final class UdpDiscoveryTransport implements DiscoveryTransport {
     _closed = true;
     _socket?.close();
     _socket = null;
+    if (Platform.isAndroid) {
+      await _releaseMulticastLock();
+    }
     await _controller.close();
   }
 

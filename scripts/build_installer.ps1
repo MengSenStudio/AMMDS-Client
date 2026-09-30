@@ -1,11 +1,20 @@
 # AMMDS 客户端安装包一键生成脚本（Windows PowerShell）
 #
-# 用途：一次性完成客户端安装包的构建与归档，产物集中输出到 client/dist：
-#   * Android：通用包 AMMDS-release.apk + 按 ABI 拆分的三个包
-#     （AMMDS-arm64-v8a-release.apk / AMMDS-armeabi-v7a-release.apk /
-#       AMMDS-x86_64-release.apk），另有按版本命名的 AMMDS-Android-<版本>.apk
-#   * Windows：AMMDS-Windows-<版本>.zip（绿色安装包：可执行文件与 Flutter /
-#     插件运行库共多个文件，必须整体打包成一个压缩包才能分发）
+# 命名规范：AMMDS-{系统类型}-{全架构all/指定架构}-{版本号}.{扩展类型}
+#   * 系统类型：Android / Windows（后续可扩展 Linux / macOS / iOS）
+#   * 架构：all 表示通用包（覆盖全部 ABI）；分包用具体架构名（arm64-v8a /
+#     armeabi-v7a / x86_64 等），安装体积最小
+#   * 版本号：取自 client/pubspec.yaml 的 version 字段（不含 build 号）
+#   * 扩展类型：apk（Android）/ zip（Windows 绿色包，整体打包分发）
+#
+# 产物（集中输出到 client/dist）：
+#   * Android：通用包 + 按 ABI 拆分的三个分包，共四个文件
+#       AMMDS-Android-all-<版本>.apk
+#       AMMDS-Android-arm64-v8a-<版本>.apk
+#       AMMDS-Android-armeabi-v7a-<版本>.apk
+#       AMMDS-Android-x86_64-<版本>.apk
+#   * Windows：绿色安装包（可执行文件 + Flutter/插件运行库，必须整体打包分发）
+#       AMMDS-Windows-all-<版本>.zip
 #
 # 使用方式：
 #   pwsh -File scripts/build_installer.ps1
@@ -256,15 +265,15 @@ function Build-AndroidInstaller {
     if (-not (Test-Path $universal)) {
         throw "未找到 Android 通用包：$universal"
     }
-    $artifacts += @{ Source = $universal; Name = 'AMMDS-release.apk' }
-    # TODO 约定的安装包名（与通用包内容一致，仅命名不同）
-    $artifacts += @{ Source = $universal; Name = "AMMDS-Android-$Version.apk" }
+    # 命名规范：AMMDS-{系统类型}-{全架构all/指定架构}-{版本号}.{扩展类型}
+    # 通用包覆盖所有 ABI，用 all 标识；分包按 ABI 拆分，体积最小。
+    $artifacts += @{ Source = $universal; Name = "AMMDS-Android-all-$Version.apk" }
     foreach ($abi in $abiSuffixes) {
         $source = Join-Path $apkDir "app-$abi-release.apk"
         if (-not (Test-Path $source)) {
             throw "未找到 Android 分包：$source（--split-per-abi 未产出该架构？）"
         }
-        $artifacts += @{ Source = $source; Name = "AMMDS-$abi-release.apk" }
+        $artifacts += @{ Source = $source; Name = "AMMDS-Android-$abi-$Version.apk" }
     }
 
     # 逐个校验并复制：任何缺件都直接失败，避免「脚本成功但产物不全」
@@ -289,7 +298,9 @@ function Build-WindowsInstaller {
     if (-not (Test-Path $releaseDir)) {
         throw "未找到 Windows 构建产物目录：$releaseDir"
     }
-    $target = Join-Path $OutputDir "AMMDS-Windows-$Version.zip"
+    # Windows 绿色包覆盖 x64 架构（Flutter 当前 windows 构建仅产 x64），
+    # 沿用规范用 all 标识全架构；后续多架构时改为对应 ABI 名。
+    $target = Join-Path $OutputDir "AMMDS-Windows-all-$Version.zip"
     New-GreenInstallerZip -SourceDir $releaseDir -DestinationZip $target
     Write-Host "已生成 $target" -ForegroundColor Green
 }
