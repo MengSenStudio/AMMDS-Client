@@ -7,6 +7,14 @@
     <!-- 安卓 Wi-Fi 驱动默认过滤入向广播/组播报文，必须持有 MulticastLock
          才能正常接收服务端周期广播与探测应答（文档 #16.1）。 -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <!-- 注意（升级 targetSdk 前必读）：
+         Android 17（API 37）新增了局域网访问权限 android.permission.ACCESS_LOCAL_NETWORK，
+         访问内网地址需要它。该权限在 API 36（Android 16）及以下**并不存在**——
+         已用 SDK 的 android.net.wifi 与 android.Manifest$permission 常量核对过，
+         android-35/36 无此常量，android-37.0 才有。
+         因此当前 targetSdk 36 不受影响，但一旦把 targetSdk 提到 37，
+         必须一并声明并在运行时申请，否则内网服务发现、内网图片代理、
+         以及手动填写的局域网地址都会失败（表现为「能连公网、连不上自家服务器」）。 -->
     <!-- 服务端在局域网内以明文 HTTP 提供服务，Android 9+ 默认禁止明文流量，
          开启后 <video> 等使用系统网络栈的组件才能播放局域网视频流。 -->
     <application
