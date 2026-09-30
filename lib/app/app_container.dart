@@ -12,6 +12,7 @@ import '../core/network/network_client.dart';
 import '../core/platform/desktop_shell.dart';
 import '../core/storage/credential_store.dart';
 import '../core/storage/storage.dart';
+import '../core/utils/resource_uri.dart';
 import '../data/api/ammds_public_api.dart';
 import '../data/api/client_api.dart';
 import '../data/api/server_api.dart';
@@ -179,12 +180,18 @@ final authRepositoryProvider = Provider<AuthRepository>(
 );
 
 /// 会话管理器。
-final sessionManagerProvider = Provider<SessionManager>(
-  (ref) => SessionManager(
+final sessionManagerProvider = Provider<SessionManager>((ref) {
+  final manager = SessionManager(
     resolveAuthRepository: () => ref.read(authRepositoryProvider),
     sessionStore: ref.watch(sessionStoreProvider),
-  ),
-);
+  );
+  // 把令牌的唯一事实来源接给资源地址解析器：远端图片走已登录的服务端代理
+  // （/api/client/v1/resource/proxyImage），而图片由 Image.network 加载、
+  // 无法自定义请求头，只能把令牌放进 URL。会话管理器是唯一知道当前令牌的地方，
+  // 在这里注入可以避免资源工具反向依赖会话层，也避免把令牌一路穿过 DTO 映射。
+  ResourceUri.accessTokenReader = () => manager.session?.tokens.accessToken;
+  return manager;
+});
 
 /// 发现传输（可在测试中覆盖为内存实现）。
 final discoveryTransportProvider = Provider<DiscoveryTransport>(

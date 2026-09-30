@@ -20,14 +20,26 @@ abstract final class ResourceUri {
   /// 公开图片读取接口路径。
   static const String imageEndpoint = '/api/pub/resource/image';
 
-  /// 远端图片代理接口路径。
+  /// 远端图片代理接口路径（**已登录**客户端专用）。
   ///
-  /// 外链海报（如 `pics.dmm.co.jp`）普遍有防盗链：浏览器带 `Referer` 与浏览器 UA
-  /// 能取到，客户端（`dart:io`）两者都没有，会被源站直接拒绝；这类图床在国内
-  /// 也常属于「被墙」地址。Web 端同样把外链交给该接口转发
-  /// （`app/src/views/.../MovieCardComponent.vue` 的 `getImg`），
-  /// 客户端保持同一规则，避免「同一份数据 Web 端能看、客户端只显示占位图」。
-  static const String proxyEndpoint = '/api/pub/resource/proxyImage';
+  /// 与免鉴权的公开代理 `/api/pub/resource/proxyImage` 是两个信任等级：公开代理只允许
+  /// 公网地址、只接受 `Content-Type: image/*`、上限 5MB；自托管场景下图片常在同一局域网
+  /// （NAS、Jellyfin、或解析到内网 IP 的域名），且不少图床把图片返回成
+  /// `application/octet-stream`，用公开代理会整片 400 / 404——这正是「部分图片加载不出来」的成因。
+  /// 已登录接口允许内网地址、按字节嗅探图片类型、上限 32MB。
+  ///
+  /// 外链封面普遍有防盗链：浏览器带 `Referer` 与浏览器 UA 能取到，客户端（`dart:io`）两者都没有，
+  /// 会被源站直接拒绝；这类图床在国内也常属于「被墙」地址。交给服务端转发与 Web 端保持一致，
+  /// 避免「同一份数据 Web 端能看、客户端只显示占位图」。
+  static const String proxyEndpoint = '/api/client/v1/resource/proxyImage';
+
+  /// 当前访问令牌的**同步**读取器。
+  ///
+  /// 图片由 `Image.network` 直接加载，无法自定义请求头，只能把令牌放进 URL；
+  /// 令牌的唯一事实来源是会话层，由组合根（app_container）在启动时注入，
+  /// 这样本工具不必反向依赖会话层，也不用把令牌一路穿过 DTO 映射。
+  /// 未登录时为 null，此时远端图片仍会走代理，只是不带令牌（服务端会拒绝，客户端显示占位图）。
+  static String? Function()? accessTokenReader;
 
   /// 把服务端返回的资源值解析为可访问地址。
   ///
@@ -84,10 +96,19 @@ abstract final class ResourceUri {
   }
 
   /// 组装远端图片代理地址（相对服务端根路径）。
-  static Uri _proxyFor(String raw) => Uri(
-    path: proxyEndpoint,
-    queryParameters: <String, String>{'url': raw},
-  );
+  ///
+  /// 令牌通过 query 传递：图片由 `Image.network` 加载，无法自定义请求头。
+  /// 未登录时仍会发出不带令牌的地址，由服务端按未授权处理。
+  static Uri _proxyFor(String raw) {
+    final token = accessTokenReader?.call();
+    return Uri(
+      path: proxyEndpoint,
+      queryParameters: <String, String>{
+        'url': raw,
+        if (token != null && token.isNotEmpty) 'token': token,
+      },
+    );
+  }
 
   /// 判断两个地址是否指向同一服务端端点（协议 + 主机 + 端口）。
   static bool _isSameEndpoint(Uri uri, Uri base) =>
