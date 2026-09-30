@@ -24,6 +24,25 @@ void main() {
   );
 
   group('DiscoveryService（内存传输）', () {
+    test('已知服务端地址会作为单播探测目标下发', () async {
+      // 广播在部分网络里被丢弃，单播仍然通；已保存的地址要能点名探测。
+      final transport = FakeDiscoveryTransport();
+      final service = DiscoveryService(
+        transport: transport,
+        tuning: DiscoveryTuning(
+          probeInterval: const Duration(milliseconds: 5),
+          probeTimeout: const Duration(milliseconds: 10),
+          probeRounds: 1,
+        ),
+      );
+
+      service.useKnownHosts(<String>['192.168.1.50', '10.0.0.7']);
+      await service.discover();
+
+      expect(transport.knownHosts, containsAll(<String>['192.168.1.50', '10.0.0.7']));
+      expect(transport.probeTargets, contains('192.168.1.50'));
+    });
+
     test('发现单个服务端', () async {
       final transport = FakeDiscoveryTransport(
         replies: <DiscoveryResponse>[response(id: 's1')],

@@ -48,6 +48,10 @@ final class UdpDiscoveryTransport implements DiscoveryTransport {
   @override
   Future<void> open({int? probePort, int? announcePort}) async {}
 
+  /// Web 端不支持 UDP，记录已知主机也没有意义。
+  @override
+  void useKnownHosts(Iterable<String> hosts) {}
+
   @override
   Future<void> sendProbe(List<int> payload) async {}
 

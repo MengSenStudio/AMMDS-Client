@@ -151,6 +151,7 @@ final class ServerManager {
     _setConnectionState(ServerConnectionState.connecting);
     final merged = <String, ServerProfile>{};
     try {
+      _registerKnownHosts();
       await discoveryService.discover(
         port: DiscoveryConstants.port,
         onServerFound: (response) {
@@ -181,6 +182,22 @@ final class ServerManager {
       }
     }
     return found;
+  }
+
+  /// 把已保存的服务端地址登记为单播探测目标。
+  ///
+  /// 广播在部分网络（企业 Wi-Fi / Mesh / AP 隔离策略）里会被丢弃，单播通常仍然通；
+  /// 点名探测用户此前连过的地址，可以在这类网络里重新发现服务端，
+  /// 而不是只能手动输入。没有任何档案时什么都不做（首次使用本就只能靠广播）。
+  void _registerKnownHosts() {
+    final hosts = _profiles
+        .map((profile) => profile.host)
+        .where((host) => host.isNotEmpty)
+        .toList(growable: false);
+    if (hosts.isEmpty) {
+      return;
+    }
+    discoveryService.useKnownHosts(hosts);
   }
 
   /// 开始「持续发现」（文档 #17.2：服务端定期广播 + 客户端主动探测）。
@@ -216,6 +233,7 @@ final class ServerManager {
       return;
     }
     final watcher = discoveryService.watch();
+    _registerKnownHosts();
     watcher.onServerFound = (response) {
       unawaited(_verifyAndAdopt(response).then((profile) {
         if (profile == null) {

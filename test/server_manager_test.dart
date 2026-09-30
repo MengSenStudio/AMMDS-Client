@@ -220,6 +220,29 @@ void main() {
       expect(second, isEmpty);
       await first;
     });
+
+    test('已保存的服务端地址会作为单播目标参与发现', () async {
+      // 「广播被丢弃、单播能通」的网络里，点名探测此前连过的地址才能重新发现服务端。
+      final transport = FakeDiscoveryTransport();
+      final manager = buildManager(transport: transport);
+      addTearDown(manager.dispose);
+
+      await manager.saveServer(_discovered, makeActive: true);
+      await manager.discover();
+
+      expect(transport.knownHosts, contains('192.168.1.50'));
+      expect(transport.probeTargets, contains('192.168.1.50'));
+    });
+
+    test('没有任何已保存档案时不登记单播目标（首次使用只能靠广播）', () async {
+      final transport = FakeDiscoveryTransport();
+      final manager = buildManager(transport: transport);
+      addTearDown(manager.dispose);
+
+      await manager.discover();
+
+      expect(transport.knownHosts, isEmpty);
+    });
   });
 
   group('持续发现', () {

@@ -89,6 +89,13 @@ final class DiscoveryService {
   /// 当前平台的发现能力是否可用（Web 端为 false，见 [DiscoveryTransport.isSupported]）。
   bool get isSupported => _transport.isSupported;
 
+  /// 把「已知服务端地址」交给传输层做**单播**探测。
+  ///
+  /// 广播在企业 Wi-Fi、Mesh、部分路由器策略下会被丢弃，单播往往仍然通；
+  /// 点名探测用户已保存过的地址，这些网络里也能重新发现服务端。
+  /// 由 ServerManager 在开始发现前调用（它持有已保存的档案）。
+  void useKnownHosts(Iterable<String> hosts) => _transport.useKnownHosts(hosts);
+
   /// 创建「持续发现」监听器（文档 #17.2：服务端定期广播 + 客户端主动探测）。
   ///
   /// 与一次性的 [discover] 互斥：同一传输在任一时刻只能有一种模式在运行。

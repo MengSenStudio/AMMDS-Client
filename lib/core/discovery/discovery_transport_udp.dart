@@ -30,6 +30,14 @@ final class UdpDiscoveryTransport implements DiscoveryTransport {
   /// 额外探测目标（测试时用于注入）。
   final List<String> additionalProbeTargets;
 
+  /// 已保存服务端的主机，作为单播探测目标（见 [useKnownHosts]）。
+  ///
+  /// 上限 [maxKnownHosts]：档案数量本就很少，设上限是防止异常输入导致探测目标膨胀。
+  final Set<String> _knownHosts = <String>{};
+
+  /// 已知主机数量上限。
+  static const int maxKnownHosts = 8;
+
   /// 是否使用受限广播地址。
   final bool enableBroadcast;
 
@@ -150,6 +158,7 @@ final class UdpDiscoveryTransport implements DiscoveryTransport {
     }
     targets.add(DiscoveryConstants.loopbackProbeAddress);
     targets.addAll(additionalProbeTargets);
+    targets.addAll(_knownHosts);
     try {
       final interfaces = await NetworkInterface.list(
         includeLoopback: false,
@@ -199,6 +208,33 @@ final class UdpDiscoveryTransport implements DiscoveryTransport {
         error,
       );
     }
+  }
+
+  @override
+  void useKnownHosts(Iterable<String> hosts) {
+    var added = 0;
+    for (final host in hosts) {
+      final trimmed = host.trim();
+      if (trimmed.isEmpty || _knownHosts.contains(trimmed)) {
+        continue;
+      }
+      if (_knownHosts.length >= maxKnownHosts) {
+        break;
+      }
+      _knownHosts.add(trimmed);
+      added++;
+    }
+    if (added == 0) {
+      return;
+    }
+    // 套接字已打开时也要立刻生效：不只是记录下来等下次 open()。
+    final current = probeTargets;
+    probeTargets = <String>[...current, ..._knownHosts.where((h) => !current.contains(h))];
+    AppLogger.info(
+      'UdpDiscoveryTransport',
+      'added $added known server host(s) as unicast probe targets: '
+          '${_knownHosts.join(', ')}',
+    );
   }
 
   @override

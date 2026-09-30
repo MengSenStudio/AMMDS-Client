@@ -62,6 +62,15 @@ abstract interface class DiscoveryTransport {
   /// 本机可用于探测的地址（含广播地址）。
   List<String> get probeTargets;
 
+  /// 追加「已知服务端地址」作为**单播**探测目标。
+  ///
+  /// 存在的意义：广播在企业 Wi-Fi、Mesh、部分路由器策略下会被丢弃，
+  /// 而单播往往仍然通。把用户已保存过的服务端地址直接点名探测，
+  /// 这些网络里也能重新发现服务端，而不是只能手动输入。
+  ///
+  /// 允许在 [open] 之后调用（套接字已就绪时立即生效）。
+  void useKnownHosts(Iterable<String> hosts);
+
   /// 实际绑定的本地端口。
   int get boundPort;
 
@@ -121,6 +130,20 @@ final class FakeDiscoveryTransport implements DiscoveryTransport {
 
   @override
   bool get isSupported => true;
+
+  /// 由 [useKnownHosts] 追加的单播目标（测试可断言）。
+  final List<String> knownHosts = <String>[];
+
+  @override
+  void useKnownHosts(Iterable<String> hosts) {
+    for (final host in hosts) {
+      if (host.isEmpty || knownHosts.contains(host)) {
+        continue;
+      }
+      knownHosts.add(host);
+      probeTargets = <String>[...probeTargets, host];
+    }
+  }
 
   @override
   Stream<DiscoveryDatagram> get responses => _controller.stream;
