@@ -150,7 +150,8 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get discoveryNotFound => '没有发现服务端';
+  String get discoveryNotFound =>
+      '没有发现服务端。请确认手机与服务端在同一网段、服务端已放通 UDP 47823，或直接手动填写地址';
 
   @override
   String get discoveryFailed => '服务发现失败，请检查网络或手动添加服务器';

@@ -377,7 +377,7 @@ abstract class AppLocalizations {
   /// No description provided for @discoveryNotFound.
   ///
   /// In zh, this message translates to:
-  /// **'没有发现服务端'**
+  /// **'没有发现服务端。请确认手机与服务端在同一网段、服务端已放通 UDP 47823，或直接手动填写地址'**
   String get discoveryNotFound;
 
   /// No description provided for @discoveryFailed.

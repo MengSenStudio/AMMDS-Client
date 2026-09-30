@@ -53,7 +53,7 @@
       "count": {"type": "int"}
     }
   },
-  "discoveryNotFound": "没有发现服务端",
+  "discoveryNotFound": "没有发现服务端。请确认手机与服务端在同一网段、服务端已放通 UDP 47823，或直接手动填写地址",
   "discoveryFailed": "服务发现失败，请检查网络或手动添加服务器",
   "discoveryUnsupported": "当前平台不支持内网自动发现",
   "discoveryUnsupportedHint": "浏览器沙箱无法收发 UDP，请手动填写服务端地址后登录",

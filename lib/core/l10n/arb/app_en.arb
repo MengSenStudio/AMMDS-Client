@@ -53,7 +53,7 @@
       "count": {"type": "int"}
     }
   },
-  "discoveryNotFound": "No server found",
+  "discoveryNotFound": "No server found. Make sure your phone and the server are on the same subnet and UDP 47823 is allowed, or enter the address manually.",
   "discoveryFailed": "Discovery failed. Check your network or add a server manually.",
   "discoveryUnsupported": "LAN discovery is not available on this platform",
   "discoveryUnsupportedHint": "Browsers cannot send or receive UDP. Enter the server address manually.",

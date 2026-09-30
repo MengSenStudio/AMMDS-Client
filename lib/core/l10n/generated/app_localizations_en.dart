@@ -156,7 +156,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get discoveryNotFound => 'No server found';
+  String get discoveryNotFound =>
+      'No server found. Make sure your phone and the server are on the same subnet and UDP 47823 is allowed, or enter the address manually.';
 
   @override
   String get discoveryFailed =>
