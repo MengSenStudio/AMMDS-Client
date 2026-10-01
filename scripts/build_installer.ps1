@@ -1,4 +1,4 @@
-# AMMDS 客户端安装包一键生成脚本（Windows PowerShell）
+﻿# AMMDS 客户端安装包一键生成脚本（Windows PowerShell）
 #
 # 命名规范：AMMDS-{系统类型}-{全架构all/指定架构}-{版本号}.{扩展类型}
 #   * 系统类型：Android / Windows（后续可扩展 Linux / macOS / iOS）

@@ -1,4 +1,4 @@
-# AMMDS 客户端端到端测试数据准备脚本（Windows PowerShell）
+﻿# AMMDS 客户端端到端测试数据准备脚本（Windows PowerShell）
 #
 # 用途：向一台**测试用** AMMDS 服务端写入客户端端到端测试所需的最小数据：
 #   * 1 本小说 + 3 章正文（用于小说阅读器链路）
