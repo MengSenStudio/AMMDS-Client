@@ -18,6 +18,7 @@ class AppImage extends StatelessWidget {
   const AppImage({
     super.key,
     required this.uri,
+    this.fallbackUri,
     this.width,
     this.height,
     this.radius = AppRadius.lg,
@@ -27,6 +28,12 @@ class AppImage extends StatelessWidget {
 
   /// 图片地址。
   final Uri? uri;
+
+  /// 回退地址：仅在 [uri] 加载失败时尝试一次。
+  ///
+  /// 远端封面一律经服务端代理下发，而服务端可能取不到图（图床在服务端所在网络被屏蔽、
+  /// 手机却能访问）。此时直连原地址仍能显示，避免整页都是占位图。
+  final Uri? fallbackUri;
 
   /// 宽度。
   final double? width;
@@ -56,22 +63,35 @@ class AppImage extends StatelessWidget {
             : ColoredBox(
                 // 固定容器的底色：`contain` 留白处显示该底色，形成统一的画框
                 color: context.appColors.surfaceVariant,
-                child: Image.network(
-                  target.toString(),
-                  width: width,
-                  height: height,
-                  fit: fit,
-                  errorBuilder: (context, error, stackTrace) =>
-                      _placeholder(context),
-                  loadingBuilder: (context, child, progress) {
-                    if (progress == null) {
-                      return child;
-                    }
-                    return _skeleton(context);
-                  },
-                ),
+                child: _network(context, target, allowFallback: true),
               ),
       ),
+    );
+  }
+
+  /// 构建网络图片；[allowFallback] 为真且加载失败时改用 [fallbackUri] 重试一次。
+  ///
+  /// 用「失败时直接返回另一个 Image」而不是维护内部状态：
+  /// 回调本就是在构建期被调用，返回新组件即可原地替换，组件保持无状态、无副作用。
+  Widget _network(BuildContext context, Uri target, {required bool allowFallback}) {
+    final fallback = fallbackUri;
+    return Image.network(
+      target.toString(),
+      width: width,
+      height: height,
+      fit: fit,
+      errorBuilder: (context, error, stackTrace) {
+        if (allowFallback && fallback != null && fallback != target) {
+          return _network(context, fallback, allowFallback: false);
+        }
+        return _placeholder(context);
+      },
+      loadingBuilder: (context, child, progress) {
+        if (progress == null) {
+          return child;
+        }
+        return _skeleton(context);
+      },
     );
   }
 
@@ -165,7 +185,11 @@ class ContentCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: <Widget>[
-                  AppImage(uri: item.coverUri, radius: AppRadius.md),
+                  AppImage(
+                    uri: item.coverUri,
+                    fallbackUri: item.coverFallbackUri,
+                    radius: AppRadius.md,
+                  ),
                   if (rating != null)
                     Positioned(
                       right: AppSpacing.xs,

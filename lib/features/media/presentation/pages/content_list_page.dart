@@ -549,6 +549,7 @@ class _ContentDetailPageState extends ConsumerState<ContentDetailPage> {
           builder: (context, size) {
             final poster = AppImage(
               uri: item.coverUri,
+              fallbackUri: item.coverFallbackUri,
               width: size.isDesktop ? 200 : 140,
               height: size.isDesktop ? 300 : 210,
             );

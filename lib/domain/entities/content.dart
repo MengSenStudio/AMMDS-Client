@@ -80,6 +80,7 @@ final class ContentItem {
     required this.title,
     this.subtitle,
     this.coverUri,
+    this.coverFallbackUri,
     this.year,
     this.rating,
     this.categories = const <String>[],
@@ -97,6 +98,14 @@ final class ContentItem {
 
   /// 封面地址。
   final Uri? coverUri;
+
+  /// 封面直连地址（服务端代理失败时的回退）。
+  ///
+  /// 远端封面一律经服务端代理下发，但服务端可能取不到图——典型情况是图床在服务端
+  /// 所在网络被屏蔽、而手机能访问。此时客户端直连原地址仍能显示封面，
+  /// 因此这里保留一份未经代理的地址供 [AppImage] 回退。
+  /// 仓库内的相对路径没有可直连的地址，此时为 null。
+  final Uri? coverFallbackUri;
 
   /// 年份。
   final int? year;

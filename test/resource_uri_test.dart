@@ -115,6 +115,32 @@ void main() {
       expect(ResourceUri.resolve('   '), isNull);
     });
 
+    test('直连地址只在确实会被代理时返回（供图片代理失败时回退）', () {
+      // 会被代理的远端地址：给出未代理的原地址
+      expect(
+        ResourceUri.direct('https://raw.githubusercontent.com/a/b.jpg', base: base)
+            .toString(),
+        'https://raw.githubusercontent.com/a/b.jpg',
+      );
+      // 服务端自身地址不会被代理，不需要回退
+      expect(
+        ResourceUri.direct(
+          'http://192.168.1.10:8080/api/pub/resource/image?path=a.jpg',
+          base: base,
+        ),
+        isNull,
+      );
+      // 仓库相对路径没有可直连的地址
+      expect(ResourceUri.direct('data/images/a.jpg', base: base), isNull);
+      expect(ResourceUri.direct('data/images/a.jpg'), isNull);
+      // 没有服务端地址时远端地址本就原样使用，无需回退
+      expect(ResourceUri.direct('https://a.jpg'), isNull);
+      // 非图片地址与空值
+      expect(ResourceUri.direct('data:image/png;base64,AAAA', base: base), isNull);
+      expect(ResourceUri.direct(null, base: base), isNull);
+      expect(ResourceUri.direct('  ', base: base), isNull);
+    });
+
     test('列表解析保持顺序并剔除空值', () {
       final uris = ResourceUri.resolveAll(
         <Object?>['https://a.jpg', '', 'data/b.jpg'],

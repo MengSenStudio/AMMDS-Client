@@ -41,6 +41,34 @@ abstract final class ResourceUri {
   /// 未登录时为 null，此时远端图片仍会走代理，只是不带令牌（服务端会拒绝，客户端显示占位图）。
   static String? Function()? accessTokenReader;
 
+  /// 远端资源的**直连**地址；不会被代理时返回 null。
+  ///
+  /// 用途：服务端代理并非总能取到图——图床可能在服务端所在网络被屏蔽，
+  /// 而手机能访问（反之亦然）。这时客户端直连原地址仍然显示得出来，
+  /// 所以 [resolve] 之外再提供一份「未经代理」的地址，供图片组件在代理失败时回退。
+  ///
+  /// 只在 [value] 是远端 http(s) 地址、且 [resolve] 确实会代理它时才返回；
+  /// 仓库内相对路径、data URI、服务端自身地址都返回 null（没有可用的直连地址）。
+  static Uri? direct(Object? value, {Uri? base}) {
+    final raw = _text(value);
+    if (raw == null) {
+      return null;
+    }
+    final lower = raw.toLowerCase();
+    if (!lower.startsWith('http://') && !lower.startsWith('https://')) {
+      return null;
+    }
+    final remote = Uri.tryParse(raw);
+    if (remote == null) {
+      return null;
+    }
+    // 与 resolve 保持一致：同源地址不会被代理，也就无所谓回退
+    if (base == null || _isSameEndpoint(remote, base)) {
+      return null;
+    }
+    return remote;
+  }
+
   /// 把服务端返回的资源值解析为可访问地址。
   ///
   /// [base] 为服务端根地址；为 null 时仅返回解析结果（可能是相对地址）。

@@ -536,6 +536,8 @@ final class ContentItemDto {
     title: title,
     subtitle: subtitle,
     coverUri: JsonReader.resource(cover, base: base),
+    // 远端封面在服务端取不到图时（图床被服务端所在网络屏蔽）直连原地址兜底
+    coverFallbackUri: ResourceUri.direct(cover, base: base),
     year: year,
     rating: rating,
     categories: categories,
